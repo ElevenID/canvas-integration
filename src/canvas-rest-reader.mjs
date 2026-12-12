@@ -1,20 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { request } from 'node:https';
-import { CanvasReadError, fail, exactRecord, prepareRequirement, validateSubmission, normalizeObservation } from './canvas-rest-contract.mjs';
+import { CanvasReadError, fail, exactRecord, prepareRequirement, retryAfter, validateSubmission, normalizeObservation } from './canvas-rest-contract.mjs';
 import { canvasOrigin, approvedPrivateAddresses, resolveAddress, pinnedLookup } from './canvas-rest-network.mjs';
 
 function limit(value, minimum, maximum) {
   if (!Number.isSafeInteger(value) || value < minimum || value > maximum) fail('invalid_limits');
   return value;
-}
-function retryAfter(value) {
-  if (typeof value !== 'string') return undefined;
-  if (/^\d{1,10}$/.test(value)) return Math.min(Number(value), 86400);
-  if (/^(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun), \d{2} [A-Z][a-z]{2} \d{4} \d{2}:\d{2}:\d{2} GMT$/.test(value)) {
-    const date = Date.parse(value);
-    if (Number.isFinite(date)) return Math.min(86400, Math.max(0, Math.ceil((date - Date.now()) / 1000)));
-  }
-  return undefined;
 }
 function readJson(url, accessToken, ca, pinned, signal, maxBytes) {
   return new Promise((resolve, reject) => {
