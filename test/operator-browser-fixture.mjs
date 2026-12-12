@@ -3,6 +3,7 @@
 // synthetic public HTTPS peers. This is not deployed Core authority qualification.
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import browserTools from './browser-tools/package.json' with { type: 'json' };
 import { dirname, join, isAbsolute } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { request } from 'node:https';
@@ -19,7 +20,7 @@ const [file, container, browserModule] = process.argv.slice(2);
 assert.match(file ?? '', /canvas-driver-contract-[^/\\]+[/\\]synthetic-fixture\.json$/);
 assert.match(container ?? '', /^canvas-pg-driver-[a-f0-9]{32}$/);
 assert.ok(isAbsolute(browserModule));
-assert.equal(JSON.parse(await readFile(join(dirname(browserModule), 'package.json'), 'utf8')).version, '1.59.1');
+assert.equal(JSON.parse(await readFile(join(dirname(browserModule), 'package.json'), 'utf8')).version, browserTools.dependencies.playwright);
 const { chromium } = await import(pathToFileURL(browserModule).href);
 const f = JSON.parse(await readFile(file, 'utf8'));
 const owner = sql => execFileSync('docker', ['exec','-i',container,'psql','-X','-q','-A','-t','-U','postgres','-d','canvas_driver_test','-v','ON_ERROR_STOP=1'], {input:sql,encoding:'utf8'}).trim();

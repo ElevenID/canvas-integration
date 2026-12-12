@@ -116,7 +116,7 @@ Use the inspected public JWK URL in the Canvas tool configuration. The full key,
 expiry and recovery behavior is described in [LTI services](LTI_SERVICES.md).
 
 `python scripts/test_postgres_pool.py --operator-browser-tests /absolute/path/to/playwright/index.mjs`
-runs separately installed, lock-pinned Playwright1.59.1 with the actual connector
+runs separately installed, lock-pinned Playwright with the actual connector
 runtime, constrained PostgreSQL role, encrypted vault and OpenBao. Only synthetic
 public Gateway and Canvas HTTPS peers supply canonical/provider responses. The
 browser exercises real HttpOnly session cookies on a shared public origin and a

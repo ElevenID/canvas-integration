@@ -131,8 +131,8 @@ still uses the test-only docker/psql adapter. These tests do not qualify the
 production TLS database driver, real Canvas, Gateway or OB3-wallet deployment.
 
 The `Connector LTI Chromium protocol` CI job installs the separate, locked
-Playwright1.59.1 test toolchain in the runner's temporary directory, installs its
-matching Chromium, and invokes `scripts/test_lti_state.py --browser-tests` with
+Playwright test toolchain in the runner's temporary directory, installs its
+matching Chromium headless shell, and invokes `scripts/test_lti_state.py --browser-tests` with
 that module's absolute path. Tooling does not enter the production package or
 dependency graph. The fixture runs all nine scenarios in fresh isolated contexts
 and closes its browser, HTTPS peers and owned PostgreSQL fixture on completion.
