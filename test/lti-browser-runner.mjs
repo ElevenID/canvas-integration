@@ -2,11 +2,12 @@
 // Tooling is installed separately from the production connector package.
 import { isAbsolute,dirname,join } from 'node:path';
 import { readFile } from 'node:fs/promises';
+import browserTools from './browser-tools/package.json' with { type: 'json' };
 import { pathToFileURL } from 'node:url';
 import { exerciseLtiBrowser } from './lti-browser-contract.mjs';
 
 export async function runLtiBrowserContract(modulePath,info) {
-  if(!isAbsolute(modulePath) || JSON.parse(await readFile(join(dirname(modulePath),'package.json'),'utf8')).version!=='1.59.1') {
+  if(!isAbsolute(modulePath) || JSON.parse(await readFile(join(dirname(modulePath),'package.json'),'utf8')).version!==browserTools.dependencies.playwright) {
     throw Error('pinned_browser_tooling_required');
   }
   const {chromium}=await import(pathToFileURL(modulePath).href);

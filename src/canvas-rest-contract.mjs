@@ -9,6 +9,15 @@ export class CanvasReadError extends Error {
     if (retryAfterSeconds !== undefined) this.retryAfterSeconds = retryAfterSeconds;
   }
 }
+export function retryAfter(value, now = Date.now()) {
+  if (typeof value !== 'string') return undefined;
+  if (/^\d{1,10}$/.test(value)) return Math.min(Number(value), 86400);
+  if (/^(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun), \d{2} [A-Z][a-z]{2} \d{4} \d{2}:\d{2}:\d{2} GMT$/.test(value)) {
+    const date = Date.parse(value);
+    if (Number.isFinite(date)) return Math.min(86400, Math.max(0, Math.ceil((date - now) / 1000)));
+  }
+  return undefined;
+}
 export const fail = code => { throw new CanvasReadError(code); };
 export function exactRecord(value, allowed, code) {
   if (!value || typeof value !== 'object' || Array.isArray(value)

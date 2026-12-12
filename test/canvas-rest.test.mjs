@@ -2,7 +2,7 @@
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createCanvasRestReader } from '../src/canvas-rest-reader.mjs';
-import { CanvasReadError, prepareRequirement, normalizeObservation } from '../src/canvas-rest-contract.mjs';
+import { CanvasReadError, prepareRequirement, normalizeObservation, retryAfter } from '../src/canvas-rest-contract.mjs';
 import { canvasOrigin, validateAddresses, approvedPrivateAddresses, pinnedLookup, resolveAddress } from '../src/canvas-rest-network.mjs';
 import { httpsFixture, json } from './support/canvas-https-fixture.mjs';
 
@@ -140,24 +140,32 @@ for (const status of [301, 302, 303, 307, 308]) test(`Canvas redirect ${status} 
   assert.equal(fixture.seen.length, 1);
 });
 for (const [status, code] of [[401, 'reauthorization_required'], [403, 'access_denied'], [404, 'resource_unavailable'],
-  [429, 'rate_limited'], [500, 'provider_unavailable'], [503, 'provider_unavailable'], [204, 'unexpected_status'], [206, 'unexpected_status']]) {
+  [500, 'provider_unavailable'], [503, 'provider_unavailable'], [204, 'unexpected_status'], [206, 'unexpected_status']]) {
   test(`HTTP ${status} is an error, never a negative observation or an automatic retry`, async () => {
     fixture.setHandler((_req, res) => json(res, { errors: [TOKEN] }, status));
     await assert.rejects(client().readRequirement(SCOPE), actual => { error(code)(actual); assert.equal(actual.status, status); return true; });
     assert.equal(fixture.seen.length, 1);
   });
 }
-for (const [header, expected] of [['12', 12], ['9999999999', 86400], ['-1', undefined], ['token-private', undefined], ['1.5', undefined]]) {
-  test(`bounded Retry-After ${header}`, async () => {
-    fixture.setHandler((_req, res) => json(res, { error: TOKEN }, 429, { 'Retry-After': header }));
-    await assert.rejects(client().readRequirement(SCOPE), actual => {
-      error('rate_limited')(actual); assert.equal(actual.retryAfterSeconds, expected); return true;
-    });
+test('Retry-After accepts and bounds delay seconds and HTTP dates', () => {
+  const now = Date.parse('2026-12-01T12:00:00.000Z');
+  for (const [header, expected] of [
+    ['12', 12], ['9999999999', 86400], ['-1', undefined],
+    ['token-private', undefined], ['1.5', undefined], [undefined, undefined],
+    ['Tue, 01 Dec 2026 12:00:10 GMT', 10],
+    ['Tue, 01 Dec 2026 11:59:59 GMT', 0],
+    ['Thu, 03 Dec 2026 12:00:00 GMT', 86400],
+  ]) assert.equal(retryAfter(header, now), expected, String(header));
+});
+test('HTTP 429 returns the bounded Retry-After without retrying or disclosing the response', async () => {
+  fixture.setHandler((_req, res) => json(res, { errors: [TOKEN] }, 429, { 'Retry-After': '12' }));
+  await assert.rejects(client().readRequirement(SCOPE), actual => {
+    error('rate_limited')(actual);
+    assert.equal(actual.status, 429);
+    assert.equal(actual.retryAfterSeconds, 12);
+    return true;
   });
-}
-test('Retry-After accepts bounded HTTP dates', async () => {
-  fixture.setHandler((_req, res) => json(res, {}, 429, { 'Retry-After': new Date(Date.now() + 10000).toUTCString() }));
-  await assert.rejects(client().readRequirement(SCOPE), actual => { error('rate_limited')(actual); assert.ok(actual.retryAfterSeconds >= 9 && actual.retryAfterSeconds <= 10); return true; });
+  assert.equal(fixture.seen.length, 1);
 });
 test('denominator failure cannot publish an already read score', async () => {
   fixture.setHandler((req, res) => json(res, req.url.includes('/submissions/') ? submission() : {}, req.url.includes('/submissions/') ? 200 : 503));
